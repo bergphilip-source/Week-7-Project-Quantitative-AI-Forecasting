@@ -34,7 +34,7 @@ In Part 2, I expected the neural network's performance to become much closer to 
 Forecast method             Test MAE
 ------------------------------------
 Training mean                  28.59
+Linear regression              14.58
 Tomorrow = today               14.25
 Same weekday last week          8.99
-Linear regression              14.58
-Neural network                  
+Neural network                  6.47
