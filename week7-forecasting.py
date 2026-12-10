@@ -58,13 +58,33 @@ coef   = np.polyfit(day[:split], train, 1)
 linreg = np.polyval(coef, day[split:])
 print(f"{'Linear regression':<25} {mae(test, linreg):>10.2f}")
 
-# As well as the date, tell the model which weekday each point falls on.
-# Seven extra columns, one per weekday, holding 1 on that day and 0 otherwise.
-X = np.column_stack([day[:split]] + [(day[:split] % 7 == k).astype(float) for k in range(7)])
-beta, *_ = np.linalg.lstsq(X, train, rcond=None)
- 
-Xt   = np.column_stack([day[split:]] + [(day[split:] % 7 == k).astype(float) for k in range(7)])
-better = Xt @ beta
 
-# Report the MAE for the trend + weekday model.
-print(f"{'Trend + weekday':<25} {mae(test, better):>10.2f}")
+X_train_poor = (day[:split] / 365.0).reshape(-1, 1)
+X_test_poor  = (day[split:] / 365.0).reshape(-1, 1)
+
+
+
+"----------------------------Part 2: Neural Network-------------------------------"
+from tensorflow import keras
+from tensorflow.keras import layers
+ 
+# Scale the day number down so it sits in a similar range to the 0/1 weekday
+# flags. Networks train badly when one input is 300x larger than the others.
+def features(d):
+    return np.column_stack([d / 365.0] + [(d % 7 == k).astype(float) for k in range(7)])
+ 
+X_train, X_test = features(day[:split]), features(day[split:])
+ 
+model = keras.Sequential([
+    layers.Input(shape=(8,)),                   # 1 time value + 7 weekday flags
+    layers.Dense(128, activation='relu'),
+    layers.Dense(64, activation='relu'),
+    layers.Dense(1)                             # one number out - no softmax,
+                                                # we are predicting a quantity
+])
+ 
+# 'mae' is the same score you used in Part 1, so the numbers are comparable
+model.compile(optimizer='adam', loss='mse', metrics=['mae'])
+model.fit(X_train, train, epochs=300, verbose=0)
+nn_predictions = model.predict(X_test, verbose=0).flatten()
+print(f"{'Neural network':<25} {mae(test, nn_predictions):>10.2f}")
